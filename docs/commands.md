@@ -1,5 +1,23 @@
 # Command Reference
 
+## MCP Server
+
+```bash
+gascli mcp
+```
+
+Starts a Model Context Protocol stdio server for AI clients. Exposes tools for listing/adding/switching profiles, managing PATs and emails, directory rules, repo configuration, and diagnostics. All responses stay on stdout as newline-delimited JSON-RPC; PAT values are never returned.
+
+Example client configuration:
+
+```json
+{
+  "mcpServers": {
+    "gascli": { "command": "/usr/local/bin/gascli", "args": ["mcp"] }
+  }
+}
+```
+
 ## Diagnostics
 
 ```bash

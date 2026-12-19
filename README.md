@@ -106,6 +106,7 @@ gascli current
 | `gascli export [file]` | Export profiles to JSON |
 | `gascli import <file>` | Import profiles from JSON |
 | `gascli doctor` | Validate git configs, credentials, and `~/.config/gh` files |
+| `gascli mcp` | Run MCP (Model Context Protocol) server over stdio |
 
 ### 🎯 Git IncludeIf: The Better Way
 
@@ -181,6 +182,25 @@ gascli gh
 ```
 
 Scans `.git/config` for the remote URL, extracts the GitHub username, finds a matching profile (by git-name), and sets `user.name`, `user.email`, a clean HTTPS remote URL, and a repo-local `credential.username` + `git-credential-store` helper pointing at the profile's 0600 credentials file under `~/.config/git/credentials/`. If no profile matches, you'll be prompted to select one.
+
+## 🤖 MCP Server (AI Clients)
+
+`gascli mcp` starts a Model Context Protocol server over stdin/stdout. Configure it in any MCP-capable client:
+
+```json
+{
+  "mcpServers": {
+    "gascli": {
+      "command": "/usr/local/bin/gascli",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+Available tools: `list_profiles`, `get_current`, `add_profile`, `switch_profile`, `set_pat`, `clear_pat`, `add_email`, `remove_email`, `list_emails`, `list_directory_rules`, `add_directory_rule`, `remove_directory_rule`, `configure_repo`, and `doctor`.
+
+PAT values are never echoed in tool responses. `configure_repo` operates on the repository in the server process's working directory.
 
 ## 🛠️ Requirements
 
