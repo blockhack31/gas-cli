@@ -11,7 +11,7 @@ import (
 var (
 	autoSSH     bool
 	skipPrompts bool
-	version     = "2.0.1"
+	version     = "2.1.0"
 )
 
 var rootCmd = &cobra.Command{

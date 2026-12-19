@@ -12,7 +12,7 @@
 
 ### Architecture
 
-- **Language**: Go 1.21+
+- **Language**: Go 1.27+
 - **CLI**: Cobra framework
 - **Build**: Cross-platform with build tags
 - **Distribution**: GoReleaser for multi-platform releases

@@ -2,18 +2,21 @@
 
 > Modern CLI tool for managing multiple Git identities with automatic switching
 
-[![Platform Support](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-blue)](https://github.com/calghar/gas-cli#-requirements) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Go Version](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go)](https://golang.org/)
+[![Platform Support](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-blue)](https://github.com/calghar/gas-cli#-requirements) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Go Version](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go)](https://golang.org/)
 
 ## ✨ Features
 
 - **Git includeIf automation** - Set up once, switches automatically by directory
+- **Per-identity PAT storage** - 0600 git-credential-store files under `~/.config/git/credentials/` with no tokens in `~/.gitconfig`
 - **SSH config with IdentitiesOnly** - Proper multi-account SSH key isolation
-- **PAT (HTTPS) authentication** - Personal Access Token support for HTTPS remotes
+- **PAT (HTTPS) authentication** - Personal Access Token support with per-profile `credential.username` + `store --file` helpers
 - **Repo setup (`gh`)** - Auto-configure repo from remote URL and matching profile
 - **Multi-email support** - Multiple emails per profile for different contexts
 - **Auto SSH key management** - Platform-specific keychain integration
-- **Profile import/export** - Share configurations across machines
+- **Profile import/export** - Share profiles across machines without exporting PATs
 - **GPG commit signing** - Automatic GPG key management per profile
+- **Configuration doctor** - `gascli doctor` validates `.gitconfig`, profile configs, `.git-credentials`, and `~/.config/gh`
+- **MCP server** - `gascli mcp` exposes gascli tools to MCP-capable AI clients
 - **Cross-platform** - Single binary for macOS, Linux, and Windows
 
 ## 🚀 Quick Start
@@ -60,7 +63,8 @@ go install github.com/calghar/gas-cli@latest
 ### Basic Usage
 
 ```bash
-# Add profiles (name required; git-name, email, PAT, gpg-key optional)
+# Add profiles (name required; letters, numbers, underscores only)
+# git-name, email, PAT, gpg-key optional
 gascli add work "John Doe" john.doe@company.com ABC123DEF456
 gascli add personal john@gmail.com
 gascli add work "John Doe" ghp_xxxx  # With PAT for HTTPS
@@ -81,8 +85,12 @@ gascli gh  # Matches profile by GitHub username, sets user.name/email/remote
 gascli list
 gascli auto-list
 
-# View current configuration
+# View current configuration and validate setup
 gascli current
+gascli doctor
+
+# Run as an MCP stdio server for AI clients
+gascli mcp
 ```
 
 ## 📋 Core Commands
@@ -127,13 +135,13 @@ gascli auto ~/personal personal_profile
 
 ```bash
 # Auto SSH key management with SSH config
-$ gascli --auto-ssh switch work
-Switched to profile 'work' with email 'john@company.com' and name 'John Doe'
+$ gascli switch work
+✓ Switched to profile 'work'
+  Email: john@company.com
+  Name: John Doe
 
-Added SSH config entry for profile 'work'
-Use this host in git URLs: git@github.com-work:user/repo.git
-Adding SSH key to macOS keychain...
-Successfully added SSH key for profile 'work' to keychain
+# Use the profile-specific host alias for SSH remotes
+# git@github.com-work:user/repo.git
 ```
 
 ### How SSH Multi-Account Support Works
@@ -200,7 +208,7 @@ Scans `.git/config` for the remote URL, extracts the GitHub username, finds a ma
 
 Available tools: `list_profiles`, `get_current`, `add_profile`, `switch_profile`, `set_pat`, `clear_pat`, `add_email`, `remove_email`, `list_emails`, `list_directory_rules`, `add_directory_rule`, `remove_directory_rule`, `configure_repo`, and `doctor`.
 
-PAT values are never echoed in tool responses. `configure_repo` operates on the repository in the server process's working directory.
+PAT values are never echoed in tool responses. `configure_repo` accepts an optional `path` argument and defaults to the repository in the server process's working directory.
 
 ## 🛠️ Requirements
 
@@ -212,7 +220,7 @@ PAT values are never echoed in tool responses. `configure_repo` operates on the 
 
 **Build Requirements (if building from source):**
 
-- Go 1.21+
+- Go 1.27+
 - Make (optional, but recommended)
 
 ## 📖 Documentation

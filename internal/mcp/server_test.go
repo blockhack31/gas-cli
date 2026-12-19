@@ -37,7 +37,7 @@ func TestServerMCPFlow(t *testing.T) {
 	}, "\n") + "\n"
 
 	var out strings.Builder
-	server := NewServer("2.0.1")
+	server := NewServer("2.1.0")
 	if err := server.Serve(strings.NewReader(input), &out); err != nil {
 		t.Fatalf("Serve: %v", err)
 	}
@@ -66,7 +66,7 @@ func TestServerMCPFlow(t *testing.T) {
 		t.Fatalf("protocolVersion = %v", initResult["protocolVersion"])
 	}
 	info := initResult["serverInfo"].(map[string]any)
-	if info["name"] != "gascli" || info["version"] != "2.0.1" {
+	if info["name"] != "gascli" || info["version"] != "2.1.0" {
 		t.Fatalf("serverInfo = %#v", info)
 	}
 
@@ -140,7 +140,7 @@ func TestServerMCPFlow(t *testing.T) {
 
 func TestServerParseError(t *testing.T) {
 	var out strings.Builder
-	server := NewServer("2.0.1")
+	server := NewServer("2.1.0")
 	if err := server.Serve(strings.NewReader("not-json\n"), &out); err != nil {
 		t.Fatalf("Serve: %v", err)
 	}
