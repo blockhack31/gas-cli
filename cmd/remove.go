@@ -101,7 +101,7 @@ func runRemove(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Printf("✓ Profile '%s' removed successfully\n", profileName)
-	fmt.Println("\nNote: SSH key file and Git includeIf directives were removed.")
+	fmt.Println("\nNote: Profile config, stored PAT, and Git includeIf directives were removed.")
 	fmt.Println("Your SSH key file (if it exists) was not deleted.")
 
 	return nil

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/calghar/gas-cli/internal/config"
 	"github.com/calghar/gas-cli/internal/git"
@@ -38,7 +39,7 @@ func init() {
 
 func runPatSet(cmd *cobra.Command, args []string) error {
 	profileName := args[0]
-	token := args[1]
+	token := strings.TrimSpace(args[1])
 
 	configMgr, err := config.NewConfigManager()
 	if err != nil {

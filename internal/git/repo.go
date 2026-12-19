@@ -217,12 +217,8 @@ func SanitizeRemoteURL(raw string) string {
 	}
 
 	if parsed.User != nil {
-		username := parsed.User.Username()
-		if username != "" {
-			parsed.User = url.UserPassword(username, "***")
-		} else {
-			parsed.User = url.User("***")
-		}
+		// Redact all userinfo: tokens are sometimes passed as the username.
+		parsed.User = url.User("redacted")
 	}
 
 	return parsed.String()
@@ -263,18 +259,46 @@ func readRemoteOriginURL(configPath string) (string, error) {
 	return "", fmt.Errorf("%w: no [remote \"origin\"] url in .git/config", ErrOriginMissing)
 }
 
+var scpGitHubRegex = regexp.MustCompile(`(?i)^(?:[^@/:]+@)?github\.com:([^/].*)$`)
+
+// ParseGitHubRepo extracts the owner and repository name from a GitHub URL.
+// Supports: https://github.com/owner/repo[.git], git@github.com:owner/repo.git,
+// ssh://git@github.com/owner/repo.git
+func ParseGitHubRepo(repoURL string) (owner, repo string, err error) {
+	raw := strings.TrimSpace(repoURL)
+	var repoPath string
+
+	if strings.Contains(raw, "://") {
+		parsed, parseErr := url.Parse(raw)
+		if parseErr != nil || !strings.EqualFold(parsed.Hostname(), "github.com") {
+			return "", "", fmt.Errorf("%w: could not parse GitHub repository from URL: %s", ErrNotGitHubRepo, SanitizeRemoteURL(raw))
+		}
+		repoPath = strings.TrimPrefix(parsed.Path, "/")
+	} else if match := scpGitHubRegex.FindStringSubmatch(raw); len(match) == 2 {
+		repoPath = match[1]
+	} else {
+		return "", "", fmt.Errorf("%w: could not parse GitHub repository from URL: %s", ErrNotGitHubRepo, SanitizeRemoteURL(raw))
+	}
+
+	parts := strings.Split(repoPath, "/")
+	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+		return "", "", fmt.Errorf("%w: could not parse GitHub owner/repo from URL: %s", ErrNotGitHubRepo, SanitizeRemoteURL(raw))
+	}
+
+	owner = parts[0]
+	repo = strings.TrimSuffix(parts[1], ".git")
+	if repo == "" || repo == "." || repo == ".." {
+		return "", "", fmt.Errorf("%w: could not parse GitHub repository name from URL: %s", ErrNotGitHubRepo, SanitizeRemoteURL(raw))
+	}
+	return owner, repo, nil
+}
+
 // ParseGitHubUsername extracts the GitHub username (owner) from a repo URL.
 // Supports: https://github.com/owner/repo, git@github.com:owner/repo.git
 func ParseGitHubUsername(repoURL string) (string, error) {
-	// git@github.com:owner/repo.git
-	gitMatch := regexp.MustCompile(`github\.com:([^/]+)/`).FindStringSubmatch(repoURL)
-	if len(gitMatch) >= 2 {
-		return gitMatch[1], nil
+	owner, _, err := ParseGitHubRepo(repoURL)
+	if err != nil {
+		return "", err
 	}
-	// https://github.com/owner/repo or https://user:pass@github.com/owner/repo
-	httpsMatch := regexp.MustCompile(`github\.com[/:]([^/]+)/`).FindStringSubmatch(repoURL)
-	if len(httpsMatch) >= 2 {
-		return httpsMatch[1], nil
-	}
-	return "", fmt.Errorf("%w: could not parse GitHub owner from URL: %s", ErrNotGitHubRepo, repoURL)
+	return owner, nil
 }

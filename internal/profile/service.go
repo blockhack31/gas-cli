@@ -11,7 +11,8 @@ import (
 
 // Upsert merges incoming fields with an existing profile when present, then validates and stores it.
 func Upsert(cfg *config.Config, profile *config.Profile) error {
-	if existing, err := cfg.GetProfile(profile.Name); err == nil {
+	existing, existingErr := cfg.GetProfile(profile.Name)
+	if existingErr == nil {
 		if profile.PAT == "" && existing.PAT != "" {
 			profile.PAT = existing.PAT
 		}
@@ -21,19 +22,38 @@ func Upsert(cfg *config.Config, profile *config.Profile) error {
 		if profile.GPGKey == "" && existing.GPGKey != "" {
 			profile.GPGKey = existing.GPGKey
 		}
+		if profile.SSHKeyPath == "" && existing.SSHKeyPath != "" {
+			profile.SSHKeyPath = existing.SSHKeyPath
+		}
 		if profile.PrimaryEmail == "" && existing.PrimaryEmail != "" {
 			profile.PrimaryEmail = existing.PrimaryEmail
-			profile.Emails = existing.Emails
-		} else if len(profile.Emails) == 1 && len(existing.Emails) > 1 {
-			profile.Emails = existing.Emails
+			profile.Emails = append([]string{}, existing.Emails...)
+		} else if profile.PrimaryEmail != "" {
+			profile.Emails = mergeEmails(profile.PrimaryEmail, profile.Emails, existing.Emails)
 		}
-	}
-
-	if profile.PrimaryEmail != "" {
+	} else if profile.PrimaryEmail != "" && len(profile.Emails) == 0 {
 		profile.Emails = []string{profile.PrimaryEmail}
 	}
 
+	if profile.SSHKeyPath == "" {
+		profile.SSHKeyPath = ssh.GetSSHKeyPath(profile.Name)
+	}
+
 	return cfg.AddProfile(profile)
+}
+
+func mergeEmails(primary string, incoming, existing []string) []string {
+	merged := []string{primary}
+	seen := map[string]bool{primary: true}
+	for _, list := range [][]string{incoming, existing} {
+		for _, email := range list {
+			if email != "" && !seen[email] {
+				seen[email] = true
+				merged = append(merged, email)
+			}
+		}
+	}
+	return merged
 }
 
 // Save persists configuration to disk.

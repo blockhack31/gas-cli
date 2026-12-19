@@ -53,15 +53,18 @@ func runExport(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to marshal configuration: %w", err)
 	}
 
-	// Output to file or stdout
+	// Output to file or stdout. PATs live in per-profile 0600 credential files
+	// and are never included in exported profiles.
 	if len(args) > 0 {
 		filename := args[0]
 		if err := os.WriteFile(filename, data, 0600); err != nil {
 			return fmt.Errorf("failed to write export file: %w", err)
 		}
 		fmt.Printf("✓ Profiles exported to: %s\n", filename)
+		fmt.Fprintln(os.Stderr, "Note: PATs are stored separately and are not included in exports.")
 	} else {
 		fmt.Println(string(data))
+		fmt.Fprintln(os.Stderr, "Note: PATs are stored separately and are not included in exports.")
 	}
 
 	return nil
@@ -97,8 +100,9 @@ func runImport(cmd *cobra.Command, args []string) error {
 	// Merge profiles
 	conflictCount := 0
 	newCount := 0
-	for name, profile := range importedCfg.Profiles {
-		if _, exists := cfg.Profiles[name]; exists {
+	for name, importedProfile := range importedCfg.Profiles {
+		existingProfile, exists := cfg.Profiles[name]
+		if exists {
 			conflictCount++
 			if !skipPrompts {
 				fmt.Printf("Profile '%s' already exists. Overwrite? (y/N): ", name)
@@ -109,17 +113,24 @@ func runImport(cmd *cobra.Command, args []string) error {
 					continue
 				}
 			}
+			// Exports do not contain PATs; keep the existing stored PAT.
+			if importedProfile.PAT == "" {
+				importedProfile.PAT = existingProfile.PAT
+			}
+			if importedProfile.SSHKeyPath == "" {
+				importedProfile.SSHKeyPath = existingProfile.SSHKeyPath
+			}
 		} else {
 			newCount++
 		}
 
 		// Validate profile
-		if err := profile.Validate(); err != nil {
+		if err := importedProfile.Validate(); err != nil {
 			fmt.Printf("Warning: Skipping invalid profile '%s': %v\n", name, err)
 			continue
 		}
 
-		cfg.Profiles[name] = profile
+		cfg.Profiles[name] = importedProfile
 	}
 
 	// Merge directory rules

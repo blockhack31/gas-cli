@@ -158,16 +158,23 @@ func (m model) renderMain() string {
 	return lipgloss.JoinVertical(lipgloss.Left, header, body, footer)
 }
 
+func (m model) headerTitle() string {
+	if m.version == "" {
+		return "gas-cli — Repo Identity"
+	}
+	return fmt.Sprintf("gas-cli v%s — Repo Identity", m.version)
+}
+
 func (m model) buildHeaderText() string {
 	var b strings.Builder
 	selected := m.selectedProfileName()
 	if selected != "" {
-		fmt.Fprintf(&b, "gas-cli — Repo Identity\n\nProfile: %s", selected)
+		fmt.Fprintf(&b, "%s\n\nProfile: %s", m.headerTitle(), selected)
 		if m.cfg.CurrentProfile == selected {
 			b.WriteString("  " + lipgloss.NewStyle().Foreground(colorGreen).Render("applied"))
 		}
 	} else {
-		b.WriteString("gas-cli — Repo Identity\n\nProfile: (none selected)")
+		fmt.Fprintf(&b, "%s\n\nProfile: (none selected)", m.headerTitle())
 	}
 
 	if !m.hasGitRepo {
@@ -309,21 +316,27 @@ func (m model) buildDetailsText() string {
 }
 
 func (m model) buildFooterText() string {
+	var text string
 	if m.busy && m.screen == screenMain {
-		return " Working... please wait "
+		text = " Working... please wait "
+	} else {
+		switch m.screen {
+		case screenForm:
+			text = " ↑↓/Tab field  Enter save  Ctrl+S save  Esc cancel "
+		case screenConfirm:
+			text = " y confirm delete  n/Esc cancel "
+		case screenMessage:
+			text = " any key back to main "
+		case screenPicker:
+			text = " j/k select  Enter confirm  Esc cancel "
+		default:
+			text = " a add  e edit  p PAT  r repo  d delete  j/k nav  Esc/q quit "
+		}
 	}
-	switch m.screen {
-	case screenForm:
-		return " ↑↓/Tab field  Enter save  Ctrl+S save  Esc cancel "
-	case screenConfirm:
-		return " y confirm delete  n/Esc cancel "
-	case screenMessage:
-		return " any key back to main "
-	case screenPicker:
-		return " j/k select  Enter confirm  Esc cancel "
-	default:
-		return " a add  e edit  p PAT  r repo  d delete  j/k nav  Esc/q quit "
+	if m.version == "" {
+		return text
 	}
+	return fmt.Sprintf(" gas-cli v%s |%s", m.version, text)
 }
 
 func (m model) renderMessageDialog() string {

@@ -168,9 +168,14 @@ func runAutoRemove(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to save configuration: %w", err)
 	}
 
-	fmt.Printf("✓ Directory rule removed: %s\n", directory)
-	fmt.Println("\nNote: The Git includeIf directive remains in your global .gitconfig")
-	fmt.Println("but will point to the profile config file which is still available.")
+	gitMgr, err := git.NewConfigManager()
+	if err != nil {
+		return fmt.Errorf("failed to initialize git manager: %w", err)
+	}
+	if err := gitMgr.RemoveIncludeIf(directory); err != nil {
+		return fmt.Errorf("failed to remove Git includeIf: %w", err)
+	}
 
+	fmt.Printf("✓ Directory rule removed: %s\n", directory)
 	return nil
 }

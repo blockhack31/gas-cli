@@ -1,7 +1,7 @@
 .PHONY: build install clean test lint help
 
 BINARY_NAME=gascli
-VERSION?=2.0.0
+VERSION?=2.0.1
 BUILD_DIR=dist
 GO=go
 GOFLAGS=-ldflags="-s -w -X github.com/calghar/gas-cli/cmd.version=$(VERSION)"

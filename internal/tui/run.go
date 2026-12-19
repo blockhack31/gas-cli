@@ -9,7 +9,7 @@ import (
 )
 
 // Run starts the interactive identity management console.
-func Run() error {
+func Run(version string) error {
 	configMgr, err := config.NewConfigManager()
 	if err != nil {
 		return fmt.Errorf("failed to initialize config manager: %w", err)
@@ -20,7 +20,7 @@ func Run() error {
 		return fmt.Errorf("failed to load configuration: %w", err)
 	}
 
-	m := newModel(cfg, configMgr)
+	m := newModel(cfg, configMgr, version)
 	p := tea.NewProgram(m, tea.WithAltScreen())
 	if _, err := p.Run(); err != nil {
 		return fmt.Errorf("failed to run terminal UI: %w", err)

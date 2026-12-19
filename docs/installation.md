@@ -12,12 +12,12 @@
 
 ```bash
 # Apple Silicon
-curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-arm64 -o gascli
+curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-arm64.tar.gz | tar -xz
 chmod +x gascli
 sudo mv gascli /usr/local/bin/
 
 # Intel
-curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-amd64 -o gascli
+curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-amd64.tar.gz | tar -xz
 chmod +x gascli
 sudo mv gascli /usr/local/bin/
 ```
@@ -25,7 +25,7 @@ sudo mv gascli /usr/local/bin/
 ### Linux
 
 ```bash
-curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-linux-amd64 -o gascli
+curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-linux-amd64.tar.gz | tar -xz
 chmod +x gascli
 sudo mv gascli /usr/local/bin/
 ```

@@ -50,18 +50,18 @@ gascli switch work jane.contractor@company.com
 ## Open Source Contributors
 
 ```bash
-gascli add personal dev@example.com "Your Name"
-gascli add work-oss dev@company.com "Your Name (Company)"
+gascli add personal "Your Name" dev@example.com
+gascli add work_oss "Your Name (Company)" dev@company.com
 
 gascli auto ~/oss personal
-gascli auto ~/work-oss work-oss
+gascli auto ~/work_oss work_oss
 ```
 
 ## Educational Institutions
 
 ```bash
-gascli add student student.id@university.edu "Student Name"
-gascli add research prof@university.edu "Dr. Name" RESEARCH_GPG
+gascli add student "Student Name" student.id@university.edu
+gascli add research "Dr. Name" prof@university.edu RESEARCH_GPG
 
 gascli auto ~/courses student
 gascli auto ~/research research
@@ -72,8 +72,8 @@ gascli auto ~/research research
 Organizations requiring GPG signing:
 
 ```bash
-gascli add company email@corp.com "Name" COMPANY_GPG_KEY
-gascli auto ~/corp-repos company
+gascli add company "Name" email@corp.com COMPANY_GPG_KEY
+gascli auto ~/corp_repos company
 ```
 
 All commits automatically signed, audit trail maintained.

@@ -38,7 +38,7 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_personal -C "personal@example.com"
 ```bash
 gpg --full-generate-key
 gpg --list-secret-keys --keyid-format LONG
-gascli add work email@example.com "Name" YOUR_KEY_ID
+gascli add work "Name" email@example.com YOUR_KEY_ID
 ```
 
 ### Automatic Configuration
@@ -53,10 +53,13 @@ git log --show-signature
 
 ## Configuration Storage
 
-- **Location**: `~/.gascli/config.json`
-- **Permissions**: `0600` (user read/write only)
-- **Contents**: Profile metadata, directory rules, PAT
-- **Credentials**: `~/.gascli/credentials-{profile}` for PAT (Git credential store)
+- **Non-secret config**: `~/.gascli/config.json` — profile metadata and directory rules; never contains PATs
+- **Per-identity profile configs**: `~/.config/git/profiles/<key>.gitconfig` (mode `0600`) — `user` identity, `credential.https://github.com.username`, blank `helper =` reset, and `helper = store --file ...`
+- **Per-identity credentials**: `~/.config/git/credentials/<key>.git-credentials` (mode `0600`) — `https://<username>:<PAT>@github.com`
+- **Directory binding**: `~/.gitconfig` contains only defaults and `includeIf` lines pointing at profile configs, no secrets
+- **Repo-local binding**: scattered repos can set `credential.https://github.com.username` and the `store --file` helper in their local `.git/config` via `gascli gh` / the TUI
+- **Exports**: `gascli export` omits PATs by default
+- **Legacy migration**: PATs previously stored in `config.json`, `~/.gascli/credentials.json`, or `~/.gascli/credentials-{profile}` are migrated automatically
 
 ## Best Practices
 
@@ -65,4 +68,4 @@ git log --show-signature
 3. Rotate keys periodically
 4. Use separate keys per profile
 5. Enable GPG signing for verified commits
-6. Export profiles for secure backup
+6. Keep credential files at mode `0600`; pay attention to spaces in profile/file paths and quote them

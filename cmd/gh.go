@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
 
 	"github.com/calghar/gas-cli/internal/config"
@@ -73,9 +72,10 @@ func runGh(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to save configuration: %w", err)
 	}
 
-	fmt.Println("Verifying remote access...")
-	runGitRemoteV(result.RepoRoot)
-	fmt.Println("Git remote URL has been updated and verified successfully!")
+	if info, err := git.GetRemoteOriginURL(); err == nil {
+		fmt.Printf("Origin: %s\n", git.SanitizeRemoteURL(info.URL))
+	}
+	fmt.Printf("Repository configured with profile '%s' and verified successfully!\n", result.ProfileName)
 	return nil
 }
 
@@ -111,12 +111,4 @@ func promptSelectProfile(cfg *config.Config, ghUsername string) (string, *config
 	profileName := names[idx-1]
 	profile, _ := cfg.GetProfile(profileName)
 	return profileName, profile
-}
-
-func runGitRemoteV(dir string) {
-	c := exec.Command("git", "remote", "-v")
-	c.Dir = dir
-	c.Stdout = os.Stdout
-	c.Stderr = os.Stderr
-	_ = c.Run()
 }

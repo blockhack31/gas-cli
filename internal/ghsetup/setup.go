@@ -80,17 +80,17 @@ func ConfigureRepo(cfg *config.Config) (*Result, error) {
 		return nil, err
 	}
 
-	ghUsername, err := git.ParseGitHubUsername(repoInfo.URL)
+	owner, repoName, err := git.ParseGitHubRepo(repoInfo.URL)
 	if err != nil {
 		return nil, err
 	}
 
-	profileName, prof := findProfile(cfg, ghUsername)
+	profileName, prof := findProfile(cfg, owner)
 	if prof == nil {
-		return nil, fmt.Errorf("no matching profile for GitHub user '%s'", ghUsername)
+		return nil, fmt.Errorf("no matching profile for GitHub user '%s'", owner)
 	}
 
-	return applyProfile(cfg, profileName, prof, repoInfo, ghUsername)
+	return applyProfile(cfg, profileName, prof, repoInfo, owner, repoName)
 }
 
 // ConfigureRepoWithProfile configures the current repository using the given profile.
@@ -105,12 +105,12 @@ func ConfigureRepoWithProfile(cfg *config.Config, profileName string) (*Result, 
 		return nil, err
 	}
 
-	ghUsername, err := git.ParseGitHubUsername(repoInfo.URL)
+	owner, repoName, err := git.ParseGitHubRepo(repoInfo.URL)
 	if err != nil {
 		return nil, err
 	}
 
-	return applyProfile(cfg, profileName, prof, repoInfo, ghUsername)
+	return applyProfile(cfg, profileName, prof, repoInfo, owner, repoName)
 }
 
 func findProfile(cfg *config.Config, ghUsername string) (string, *config.Profile) {
@@ -127,7 +127,7 @@ func findProfile(cfg *config.Config, ghUsername string) (string, *config.Profile
 	return "", nil
 }
 
-func applyProfile(cfg *config.Config, profileName string, profile *config.Profile, repoInfo *git.RepoInfo, ghUsername string) (*Result, error) {
+func applyProfile(cfg *config.Config, profileName string, profile *config.Profile, repoInfo *git.RepoInfo, owner, repoName string) (*Result, error) {
 	if profile.PAT == "" {
 		return nil, fmt.Errorf("profile '%s' has no PAT; set with: gascli pat set %s <token>", profileName, profileName)
 	}
@@ -142,7 +142,7 @@ func applyProfile(cfg *config.Config, profileName string, profile *config.Profil
 		userName = profileName
 	}
 	if userName == "" {
-		userName = ghUsername
+		userName = owner
 	}
 
 	noreplyEmail, err := getNoreplyEmailViaGh(profile.PAT)
@@ -153,13 +153,19 @@ func applyProfile(cfg *config.Config, profileName string, profile *config.Profil
 		email = noreplyEmail
 	}
 
-	remoteURL := fmt.Sprintf("https://%s:%s@github.com/%s/%s.git", ghUsername, profile.PAT, ghUsername, repoInfo.RepoName)
+	// Keep the remote URL free of embedded credentials. The repo-local
+	// credential username + store helper resolve the PAT from the profile's
+	// 0600 git-credential-store file.
+	remoteURL := fmt.Sprintf("https://github.com/%s/%s.git", owner, repoName)
 
 	if err := runGitConfig(repoInfo.RootDir, "user.name", userName); err != nil {
 		return nil, fmt.Errorf("failed to set user.name: %w", err)
 	}
 	if err := runGitConfig(repoInfo.RootDir, "user.email", email); err != nil {
 		return nil, fmt.Errorf("failed to set user.email: %w", err)
+	}
+	if err := git.SetRepoCredentialHelper(repoInfo.RootDir, profile); err != nil {
+		return nil, fmt.Errorf("failed to configure credential helper: %w", err)
 	}
 	if err := runGitRemoteSetURL(repoInfo.RootDir, "origin", remoteURL); err != nil {
 		return nil, fmt.Errorf("failed to set remote URL: %w", err)
@@ -175,7 +181,7 @@ func applyProfile(cfg *config.Config, profileName string, profile *config.Profil
 		UserName:    userName,
 		Email:       email,
 		RepoRoot:    repoInfo.RootDir,
-		RepoName:    repoInfo.RepoName,
+		RepoName:    repoName,
 	}, nil
 }
 
@@ -229,6 +235,7 @@ func runGitRemoteSetURL(dir, remote, url string) error {
 func runGitLsRemote(dir string) error {
 	c := exec.Command("git", "ls-remote", "origin")
 	c.Dir = dir
+	c.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
 	if out, err := c.CombinedOutput(); err != nil {
 		return fmt.Errorf("%w\n%s", err, string(out))
 	}

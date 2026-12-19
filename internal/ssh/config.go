@@ -39,11 +39,10 @@ func NewConfigManager() (*ConfigManager, error) {
 
 // EnsureProfileEntry ensures an SSH config entry exists for a profile
 func (sm *ConfigManager) EnsureProfileEntry(profile *config.Profile) error {
-	hostAlias := fmt.Sprintf("github.com-%s", profile.Name)
-	sshKeyFile := filepath.Join(sm.homeDir, ".ssh", fmt.Sprintf("id_%s", profile.Name))
-
-	// Update profile's SSH key path if not set
-	if profile.SSHKeyPath == "" {
+	hostAlias := GetHostAlias(profile.Name)
+	sshKeyFile := profile.SSHKeyPath
+	if sshKeyFile == "" {
+		sshKeyFile = filepath.Join(sm.homeDir, ".ssh", fmt.Sprintf("id_%s", profile.Name))
 		profile.SSHKeyPath = sshKeyFile
 	}
 
@@ -65,7 +64,7 @@ func (sm *ConfigManager) EnsureProfileEntry(profile *config.Profile) error {
 Host %s
     HostName github.com
     User git
-    IdentityFile %s
+    IdentityFile %q
     IdentitiesOnly yes
 `, profile.Name, hostAlias, sshKeyFile)
 
@@ -92,8 +91,7 @@ func (sm *ConfigManager) entryExists(hostAlias string) bool {
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if strings.HasPrefix(line, "Host ") && strings.Contains(line, hostAlias) {
+		if hostLineMatches(strings.TrimSpace(scanner.Text()), hostAlias) {
 			return true
 		}
 	}
@@ -101,9 +99,23 @@ func (sm *ConfigManager) entryExists(hostAlias string) bool {
 	return false
 }
 
+func hostLineMatches(trimmedLine, hostAlias string) bool {
+	fields := strings.Fields(trimmedLine)
+	if len(fields) < 2 || !strings.EqualFold(fields[0], "Host") {
+		return false
+	}
+	for _, field := range fields[1:] {
+		if field == hostAlias {
+			return true
+		}
+	}
+	return false
+}
+
 // RemoveProfileEntry removes an SSH config entry for a profile
 func (sm *ConfigManager) RemoveProfileEntry(profileName string) error {
-	hostAlias := fmt.Sprintf("github.com-%s", profileName)
+	hostAlias := GetHostAlias(profileName)
+	profileComment := fmt.Sprintf("# GitHub profile: %s", profileName)
 
 	file, err := os.Open(sm.sshConfigPath)
 	if err != nil {
@@ -124,14 +136,14 @@ func (sm *ConfigManager) RemoveProfileEntry(profileName string) error {
 		trimmed := strings.TrimSpace(line)
 
 		// Check for comment marking profile start
-		if strings.HasPrefix(trimmed, "#") && strings.Contains(trimmed, fmt.Sprintf("GitHub profile: %s", profileName)) {
+		if trimmed == profileComment {
 			skipNext = true
 			continue
 		}
 
 		// Check for Host directive
-		if strings.HasPrefix(trimmed, "Host ") {
-			if strings.Contains(trimmed, hostAlias) {
+		if fields := strings.Fields(trimmed); len(fields) >= 2 && strings.EqualFold(fields[0], "Host") {
+			if hostLineMatches(trimmed, hostAlias) {
 				inTargetEntry = true
 				continue
 			} else {
@@ -167,9 +179,10 @@ func (sm *ConfigManager) RemoveProfileEntry(profileName string) error {
 	return nil
 }
 
-// GetHostAlias returns the SSH host alias for a profile
+// GetHostAlias returns the SSH host alias for a profile. Spaces are replaced
+// with hyphens because SSH Host patterns cannot contain whitespace.
 func GetHostAlias(profileName string) string {
-	return fmt.Sprintf("github.com-%s", profileName)
+	return fmt.Sprintf("github.com-%s", strings.ReplaceAll(profileName, " ", "-"))
 }
 
 // GetSSHKeyPath returns the default SSH key path for a profile

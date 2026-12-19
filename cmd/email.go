@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/calghar/gas-cli/internal/config"
+	"github.com/calghar/gas-cli/internal/git"
 	"github.com/spf13/cobra"
 )
 
@@ -55,6 +56,11 @@ func runAddEmail(cmd *cobra.Command, args []string) error {
 	if err := configMgr.Save(cfg); err != nil {
 		return fmt.Errorf("failed to save configuration: %w", err)
 	}
+	if gitMgr, err := git.NewConfigManager(); err == nil {
+		if err := gitMgr.SetupAllProfiles(cfg); err != nil {
+			fmt.Printf("Warning: Failed to update git config: %v\n", err)
+		}
+	}
 
 	fmt.Printf("✓ Added email '%s' to profile '%s'\n", email, profileName)
 	return nil
@@ -80,6 +86,11 @@ func runRemoveEmail(cmd *cobra.Command, args []string) error {
 
 	if err := configMgr.Save(cfg); err != nil {
 		return fmt.Errorf("failed to save configuration: %w", err)
+	}
+	if gitMgr, err := git.NewConfigManager(); err == nil {
+		if err := gitMgr.SetupAllProfiles(cfg); err != nil {
+			fmt.Printf("Warning: Failed to update git config: %v\n", err)
+		}
 	}
 
 	fmt.Printf("✓ Removed email '%s' from profile '%s'\n", email, profileName)

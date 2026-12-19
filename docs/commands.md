@@ -1,5 +1,13 @@
 # Command Reference
 
+## Diagnostics
+
+```bash
+gascli doctor   # aliases: gascli check, gascli validate
+```
+
+Validates `~/.gascli/config.json`, `~/.gitconfig` and its `includeIf` targets, `~/.config/git/profiles/*.gitconfig`, `~/.config/git/credentials/*.git-credentials`, and `~/.config/gh/*` files (YAML syntax and permissions). Exits non-zero if any check fails.
+
 ## Profile Management
 
 ```bash
@@ -18,7 +26,7 @@ gascli pat set <profile> <token>
 gascli pat clear <profile>
 ```
 
-For HTTPS authentication. Stored in `~/.gascli/config.json` and `~/.gascli/credentials-{profile}`.
+For HTTPS authentication. Each profile gets its own 0600 git-credential-store file at `~/.config/git/credentials/<key>.git-credentials` (containing `https://<username>:<PAT>@github.com`) and a matching profile config at `~/.config/git/profiles/<key>.gitconfig` with `credential.username`, a blank `helper =` reset, and `helper = store --file ...`. PATs are not written into `config.json`, `.gitconfig`, or remote URLs. Profile names may contain only letters, numbers, and underscores (no spaces).
 
 ## Directory-Based Switching (Git includeIf)
 
@@ -51,7 +59,7 @@ gascli list-emails <profile>
 ## Import/Export
 
 ```bash
-gascli export [file]     # Prints to stdout if no file
+gascli export [file]     # Prints to stdout if no file; PATs are not included
 gascli import <file>
 ```
 
@@ -64,7 +72,7 @@ gascli gh
 Scans `.git/config` for remote origin URL, extracts GitHub username, finds matching profile (by git-name), and configures:
 - `git config user.name` (GitHub username)
 - `git config user.email` (profile primary email)
-- `git remote set-url origin https://USER:$PAT@github.com/USER/REPO.git`
+- `git remote set-url origin https://github.com/OWNER/REPO.git` with repo-local `credential.username` and `git-credential-store` helper backed by the profile's 0600 credentials file
 
 If no profile matches the GitHub username, lists profiles and prompts for selection. Run from repo root.
 

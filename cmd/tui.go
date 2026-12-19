@@ -14,7 +14,7 @@ Use the console to add, edit, and delete profiles, set PAT tokens,
 and configure the current git repository for HTTPS access.`,
 	Args: cobra.NoArgs,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return tui.Run()
+		return tui.Run(version)
 	},
 }
 

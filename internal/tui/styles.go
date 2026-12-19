@@ -49,10 +49,10 @@ var (
 			Background(lipgloss.Color("0"))
 
 	dialogDangerStyle = lipgloss.NewStyle().
-			Border(lipgloss.RoundedBorder()).
-			BorderForeground(colorRed).
-			Padding(1, 2).
-			Background(lipgloss.Color("0"))
+				Border(lipgloss.RoundedBorder()).
+				BorderForeground(colorRed).
+				Padding(1, 2).
+				Background(lipgloss.Color("0"))
 
 	focusedFieldStyle = lipgloss.NewStyle().
 				Bold(true).

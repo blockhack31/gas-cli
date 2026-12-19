@@ -6,6 +6,7 @@ import (
 
 	"github.com/calghar/gas-cli/internal/config"
 	"github.com/calghar/gas-cli/internal/git"
+	"github.com/calghar/gas-cli/internal/profile"
 	"github.com/calghar/gas-cli/internal/ssh"
 	"github.com/spf13/cobra"
 )
@@ -40,6 +41,7 @@ func runAdd(cmd *cobra.Command, args []string) error {
 	gitName := ""
 	email := ""
 	gpgKey := ""
+	patToken := patFlag
 
 	if len(args) >= 2 {
 		gitName = args[1]
@@ -60,16 +62,16 @@ func runAdd(cmd *cobra.Command, args []string) error {
 	// When only 2 args: if second looks like PAT (ghp_/gho_/github_pat_), treat as PAT not git-name
 	if len(args) == 2 && looksLikePAT(args[1]) {
 		gitName = ""
-		if patFlag == "" {
-			patFlag = args[1]
+		if patToken == "" {
+			patToken = args[1]
 		}
 	}
 
 	// When 3+ args: if third looks like PAT (ghp_/gho_/github_pat_), treat as PAT not email
 	if len(args) >= 3 && looksLikePAT(args[2]) {
 		email = ""
-		if patFlag == "" {
-			patFlag = args[2]
+		if patToken == "" {
+			patToken = args[2]
 		}
 		// If second arg looks like email (@), treat as email not git-name (e.g. gascli add corewarex uonce09@gmail.com ghp_xxx)
 		if containsAt(args[1]) {
@@ -96,7 +98,7 @@ func runAdd(cmd *cobra.Command, args []string) error {
 	}
 
 	// Create or update profile
-	profile := &config.Profile{
+	prof := &config.Profile{
 		Name:         profileName,
 		Emails:       []string{},
 		PrimaryEmail: email,
@@ -104,33 +106,14 @@ func runAdd(cmd *cobra.Command, args []string) error {
 		GPGKey:       gpgKey,
 	}
 	if email != "" {
-		profile.Emails = []string{email}
+		prof.Emails = []string{email}
 	}
-	if patFlag != "" {
-		profile.PAT = patFlag
-	}
-
-	// Merge with existing profile if updating
-	if existing, err := cfg.GetProfile(profileName); err == nil {
-		if profile.PAT == "" && existing.PAT != "" {
-			profile.PAT = existing.PAT
-		}
-		if profile.GitName == "" && existing.GitName != "" {
-			profile.GitName = existing.GitName
-		}
-		if profile.GPGKey == "" && existing.GPGKey != "" {
-			profile.GPGKey = existing.GPGKey
-		}
-		if profile.PrimaryEmail == "" && existing.PrimaryEmail != "" {
-			profile.PrimaryEmail = existing.PrimaryEmail
-			profile.Emails = existing.Emails
-		} else if len(profile.Emails) == 1 && len(existing.Emails) > 1 {
-			profile.Emails = existing.Emails
-		}
+	if patToken != "" {
+		prof.PAT = patToken
 	}
 
-	// Validate and add profile
-	if err := cfg.AddProfile(profile); err != nil {
+	// Validate, merge with existing profile if updating, and add profile
+	if err := profile.Upsert(cfg, prof); err != nil {
 		return fmt.Errorf("failed to add profile: %w", err)
 	}
 
@@ -145,7 +128,7 @@ func runAdd(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to initialize SSH manager: %w", err)
 	}
 
-	if err := sshMgr.EnsureProfileEntry(profile); err != nil {
+	if err := sshMgr.EnsureProfileEntry(prof); err != nil {
 		fmt.Printf("Warning: Failed to setup SSH config: %v\n", err)
 	} else {
 		hostAlias := ssh.GetHostAlias(profileName)
@@ -153,7 +136,7 @@ func runAdd(cmd *cobra.Command, args []string) error {
 		fmt.Printf("  Use this host in git URLs: git@%s:user/repo.git\n", hostAlias)
 	}
 
-	// Refresh git config for directory rules (e.g. to apply PAT credential setup)
+	// Refresh git config for directory rules
 	gitMgr, err := git.NewConfigManager()
 	if err == nil {
 		if err := gitMgr.SetupAllProfiles(cfg); err != nil {
@@ -163,16 +146,16 @@ func runAdd(cmd *cobra.Command, args []string) error {
 
 	// Success message (git-name first, then email)
 	fmt.Printf("\n✓ Profile '%s' added successfully!\n", profileName)
-	if profile.GitName != "" {
-		fmt.Printf("  Git name: %s\n", profile.GitName)
+	if prof.GitName != "" {
+		fmt.Printf("  Git name: %s\n", prof.GitName)
 	}
-	if profile.PrimaryEmail != "" {
-		fmt.Printf("  Email: %s\n", profile.PrimaryEmail)
+	if prof.PrimaryEmail != "" {
+		fmt.Printf("  Email: %s\n", prof.PrimaryEmail)
 	}
-	if gpgKey != "" {
-		fmt.Printf("  GPG key: %s\n", gpgKey)
+	if prof.GPGKey != "" {
+		fmt.Printf("  GPG key: %s\n", prof.GPGKey)
 	}
-	if profile.PAT != "" {
+	if prof.PAT != "" {
 		fmt.Printf("  PAT: configured (HTTPS auth)\n")
 	}
 
@@ -180,7 +163,7 @@ func runAdd(cmd *cobra.Command, args []string) error {
 	sshKeyPath := ssh.GetSSHKeyPath(profileName)
 	if !ssh.CheckSSHKeyExists(sshKeyPath) {
 		fmt.Printf("\n⚠ SSH key not found: %s\n", sshKeyPath)
-		emailHint := profile.PrimaryEmail
+		emailHint := prof.PrimaryEmail
 		if emailHint == "" {
 			emailHint = "your@email.com"
 		}
@@ -189,7 +172,7 @@ func runAdd(cmd *cobra.Command, args []string) error {
 
 	// Suggest next steps
 	fmt.Println("\nNext steps:")
-	if profile.PrimaryEmail == "" {
+	if prof.PrimaryEmail == "" {
 		fmt.Printf("  1. Add email: gascli add-email %s <email>\n", profileName)
 		fmt.Printf("  2. Set up a directory rule: gascli auto ~/projects/work %s\n", profileName)
 		fmt.Printf("  3. Or switch manually: gascli switch %s\n", profileName)

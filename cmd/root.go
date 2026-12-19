@@ -9,9 +9,9 @@ import (
 )
 
 var (
-	autoSSH        bool
-	skipPrompts    bool
-	version        = "2.0.0"
+	autoSSH     bool
+	skipPrompts bool
+	version     = "2.0.1"
 )
 
 var rootCmd = &cobra.Command{
@@ -21,15 +21,17 @@ var rootCmd = &cobra.Command{
 
 Running gascli with no subcommand opens the interactive identity manager.
 Subcommands are available for scripting and automation.`,
-	Version: version,
+	Version:       version,
+	SilenceUsage:  true,
+	SilenceErrors: true,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		return tui.Run()
+		return tui.Run(version)
 	},
 }
 
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, "Error:", err)
 		os.Exit(1)
 	}
 }

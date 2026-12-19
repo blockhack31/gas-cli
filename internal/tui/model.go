@@ -37,6 +37,7 @@ const (
 type model struct {
 	cfg       *config.Config
 	configMgr *config.ConfigManager
+	version   string
 
 	screen screen
 	width  int
@@ -65,10 +66,11 @@ type model struct {
 	quitting bool
 }
 
-func newModel(cfg *config.Config, configMgr *config.ConfigManager) model {
+func newModel(cfg *config.Config, configMgr *config.ConfigManager, version string) model {
 	m := model{
 		cfg:       cfg,
 		configMgr: configMgr,
+		version:   version,
 		screen:    screenMain,
 	}
 	m.loadCwd()
@@ -104,7 +106,11 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updatePickerKey(msg)
 		}
 
-		if m.busy && (msg.String() == "r" || msg.String() == "enter") {
+		if m.busy {
+			if msg.String() == "ctrl+c" {
+				m.quitting = true
+				return m, tea.Quit
+			}
 			return m, nil
 		}
 		if m.shouldIgnoreRepoShortcut(msg.String()) {
@@ -340,11 +346,17 @@ func buildFormFields(kind formMode, existing *config.Profile) []textinput.Model 
 		ti.SetValue(value)
 		return ti
 	}
+	newSecretField := func(label, placeholder string) textinput.Model {
+		ti := newField(label, placeholder, "")
+		ti.EchoMode = textinput.EchoPassword
+		ti.EchoCharacter = '•'
+		return ti
+	}
 
 	var fields []textinput.Model
 	switch kind {
 	case formPAT:
-		fields = append(fields, newField("PAT", "enter new token", ""))
+		fields = append(fields, newSecretField("PAT", "enter new token"))
 	case formEdit:
 		gitName, email := "", ""
 		if existing != nil {
@@ -354,14 +366,14 @@ func buildFormFields(kind formMode, existing *config.Profile) []textinput.Model 
 		fields = append(fields,
 			newField("Git name", "GitHub username", gitName),
 			newField("Email", "commit email", email),
-			newField("PAT", "leave blank to keep current PAT", ""),
+			newSecretField("PAT", "leave blank to keep current PAT"),
 		)
 	default:
 		fields = append(fields,
 			newField("Name", "profile name (e.g. work)", ""),
 			newField("Git name", "GitHub username", ""),
 			newField("Email", "commit email", ""),
-			newField("PAT", "ghp_... or github_pat_...", ""),
+			newSecretField("PAT", "ghp_... or github_pat_..."),
 		)
 	}
 	return fields
@@ -485,6 +497,11 @@ func (m *model) deleteSelectedProfile() {
 	if err := profile.Save(m.configMgr, m.cfg); err != nil {
 		m.showMessage("Error", err.Error())
 		return
+	}
+	if n := len(m.cfg.ProfileNames()); n == 0 {
+		m.profileIdx = 0
+	} else if m.profileIdx >= n {
+		m.profileIdx = n - 1
 	}
 	if err := profile.AfterRemove(name); err != nil {
 		m.setStatus(fmt.Sprintf("Deleted profile '%s' (warning: %s)", name, err.Error()))

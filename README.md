@@ -24,17 +24,17 @@
 
 ```bash
 # macOS (Apple Silicon)
-curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-arm64 -o gascli
+curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-arm64.tar.gz | tar -xz
 chmod +x gascli
 sudo mv gascli /usr/local/bin/
 
 # macOS (Intel)
-curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-amd64 -o gascli
+curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-darwin-amd64.tar.gz | tar -xz
 chmod +x gascli
 sudo mv gascli /usr/local/bin/
 
 # Linux
-curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-linux-amd64 -o gascli
+curl -L https://github.com/calghar/gas-cli/releases/latest/download/gascli-linux-amd64.tar.gz | tar -xz
 chmod +x gascli
 sudo mv gascli /usr/local/bin/
 
@@ -105,6 +105,7 @@ gascli current
 | `gascli remove-email <profile> <email>` | Remove email from profile |
 | `gascli export [file]` | Export profiles to JSON |
 | `gascli import <file>` | Import profiles from JSON |
+| `gascli doctor` | Validate git configs, credentials, and `~/.config/gh` files |
 
 ### 🎯 Git IncludeIf: The Better Way
 
@@ -112,14 +113,14 @@ Instead of manually switching profiles, set up automatic directory-based switchi
 
 ```bash
 # One-time setup
-gascli auto ~/work work-profile
-gascli auto ~/personal personal-profile
+gascli auto ~/work work_profile
+gascli auto ~/personal personal_profile
 
 # That's it! Git now automatically uses the right profile.
 # No need to run gascli switch ever again in these directories.
 ```
 
-**How it works:** Creates `.gitconfig-{profile}` files and adds `includeIf` directives to your global `.gitconfig`. Git automatically loads the correct configuration based on your repository location.
+**How it works:** Creates per-identity files under `~/.config/git/profiles/` and credentials files under `~/.config/git/credentials/`, then adds `includeIf` directives to your global `.gitconfig`. Git automatically loads the correct configuration based on your repository location.
 
 ### Key Features Demo
 
@@ -179,7 +180,7 @@ cd ~/projects/my-repo
 gascli gh
 ```
 
-Scans `.git/config` for the remote URL, extracts the GitHub username, finds a matching profile (by git-name), and sets `user.name`, `user.email`, and the remote URL with PAT for HTTPS. If no profile matches, you'll be prompted to select one.
+Scans `.git/config` for the remote URL, extracts the GitHub username, finds a matching profile (by git-name), and sets `user.name`, `user.email`, a clean HTTPS remote URL, and a repo-local `credential.username` + `git-credential-store` helper pointing at the profile's 0600 credentials file under `~/.config/git/credentials/`. If no profile matches, you'll be prompted to select one.
 
 ## 🛠️ Requirements
 

@@ -49,7 +49,8 @@ func runList(cmd *cobra.Command, args []string) error {
 
 	fmt.Printf("Configured profiles (%d):\n\n", len(cfg.Profiles))
 
-	for name, profile := range cfg.Profiles {
+	for _, name := range cfg.ProfileNames() {
+		profile, _ := cfg.GetProfile(name)
 		marker := "  "
 		if name == cfg.CurrentProfile {
 			marker = "▶ "
